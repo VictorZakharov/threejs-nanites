@@ -129,6 +129,12 @@ no desktop; a batch file there must `call npm`, or it never returns): frames are
 pacing and the GPU queue are real. A window opens on that screen while it runs.
 `npm run remote -- --open=<url>` opens a page in that PC's default browser, for the user to try there (a PR's
 preview: no links sent by chat), and exits.
+The same PC is lent through Loaner too (`loaner hosts`: the Ryzen 7 5825U one; the owner's Loaner guide is in its own
+repo's AGENTS.md): commit, then `loaner run --host <it> --sync --exclusive --timeout 900 -- "set HARNESS_CHANNEL=chrome&& npm
+run harness -- --device=amd --timeout=700 --views=amdground,amdhover --probe=gpuqueue \"--query=auto=1&queuetrace=1&queuewait=25&queuesecs=60\""`
+(headless, no push needed; `npm ci` there first when the lockfile changed; `loaner get --host <it> tools/out <dir>` for
+the pictures). Without `HARNESS_CHANNEL` it takes Edge. The queue trace's `pre ... d ... at ... wait ...` is the leaf
+prepass: on, the density, its switch, why its trial waits.
 Headless Chrome doesn't present its frames: the page's own loop runs at a flat 60 fps whatever the GPU takes, and
 nothing queues behind the desktop's compositor. Frame pacing, queued frames and input lag (`?gpuqueue=`) need
 `npm run remote -- --headed` (or a person at the screen).
