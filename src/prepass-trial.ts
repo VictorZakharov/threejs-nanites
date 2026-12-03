@@ -48,7 +48,9 @@ export function createPrepassTrial(auto: AutoQuality, prepass: LeafPrepass, zoom
       const q = quality();
       if (q !== seen) (seen = q), (seenAt = now);
       const d = prepass.density;
-      if (prepass.mode !== 'auto' || zoomed() || now < next || now - seenAt < BEFORE_MS + STEADY_MS || !(d > 0) || (lastDensity && Math.abs(d / lastDensity - 1) < 1 / 3)) return;
+      const wait = prepass.mode !== 'auto' ? 'mode' : zoomed() ? 'zoom' : now < next ? 'next' : now - seenAt < BEFORE_MS + STEADY_MS ? 'quality' : !(d > 0) ? 'density' : lastDensity && Math.abs(d / lastDensity - 1) < 1 / 3 ? `same density (${lastDensity.toFixed(2)})` : '';
+      auto.prepassWait = wait;
+      if (wait) return;
       const before = mean(now - BEFORE_MS, now);
       if (!(before > 0)) return;
       lastDensity = d;

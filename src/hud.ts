@@ -16,6 +16,7 @@ export interface AutoQuality {
   remember?: string; // (the storage key for where auto quality settled; unset: it starts at full quality every time)
   holding?: boolean; // (Profile GPU: off, but the low-end tiers stay)
   tuning?: boolean; // (a probe set its own budget: it stays)
+  prepassWait?: string; // (why the leaf prepass trial isn't running now: src/prepass-trial.ts, for --probe=gpuqueue)
   tier?: number; // past its limit: what has been given up (src/auto-quality.ts)
   minTau?: number; // the finest tau it goes to (1): past that, room in the budget stays unspent (src/webgpu-start.ts)
   scale: number; // resolution scale (of the base pixel ratio)
