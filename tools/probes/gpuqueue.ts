@@ -16,7 +16,7 @@ async (demo: Demo) => {
   const tick = q.get('queuetrace') === '1'
     ? setInterval(() => {
         const head = `${((performance.now() - t0) / 1000).toFixed(0)}s gpu ${auto.gpuMs.toFixed(1)} queue ${(auto.queueMs ?? 0).toFixed(1)} frame ${(auto.frameMs ?? 0).toFixed(1)} tier ${auto.tier ?? 0} tau ${demo.forest.u.tau.value.toFixed(1)} scale ${auto.scale.toFixed(2)}`;
-        void demo.stats().then((st) => trace.push(`${head} tris ${((st.barkTris + st.leafTris) / 1000).toFixed(0)}k imp ${(st.impostors / 1000).toFixed(1)}k pre ${demo.forest.leafPrepass.on ? 1 : 0}`));
+        void demo.stats().then((st) => trace.push(`${head} tris ${((st.barkTris + st.leafTris) / 1000).toFixed(0)}k imp ${(st.impostors / 1000).toFixed(1)}k pre ${demo.forest.leafPrepass.on ? 1 : 0} d ${demo.forest.leafPrepass.density.toFixed(2)} at ${demo.forest.leafPrepass.onAt.toFixed(2)}`));
       }, 1000)
     : 0;
   await new Promise((r) => setTimeout(r, Number(q.get('queuewait') ?? 3) * 1000)); // (settled: ?queuewait= s, 25 with auto quality)
