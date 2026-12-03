@@ -32,7 +32,7 @@ export function createPrepassTrial(auto: AutoQuality, prepass: LeafPrepass, zoom
         if (zoomed()) { prepass.mode = 'auto'; trial = null; return; } // (the view changed under it)
         // (and auto quality changed under it: the AMD PC's lite start read "66 -> 13.5 ms, kept" from tau 2.6 -> 16, set the switch
         // for full-detail density, and the prepass was off at the low end, where it saves 1.4-2.7 ms, for 20 s)
-        if (quality() !== trial.quality) { prepass.mode = 'auto'; trial = null; next = now + 2000; return; }
+        if (quality() !== trial.quality) { prepass.mode = 'auto'; trial = null; next = now + 2000; lastDensity = 0; return; } // (not tried: again)
         if (now - trial.at < SETTLE_MS + AFTER_MS) return;
         const after = mean(trial.at + SETTLE_MS, now), d = trial.density;
         const better = after < trial.before * KEEP;
