@@ -210,6 +210,10 @@ export function createAutoQuality(
       if (over > 0.5 && now < ceilingUntil && auto.scale / 0.85 >= ceiling) return; // (far under: the cost has changed)
       lastUp = now;
       setScale(Math.min(1, auto.scale / 0.85));
+      // (each step up measured afresh before the next: the eased GPU time lags, and the AMD PC's spawn went 50 -> 69% in a
+      // second, 14.7 ms, back to 50% and held there a minute)
+      if (timed) restart();
+      return;
     }
     else if (tier > 0) return;
     // (not before the resolution is back: it ate the room)
