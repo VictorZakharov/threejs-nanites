@@ -34,7 +34,7 @@ export interface AutoQuality {
   busySince?: number; // (when the pending timestamp readback started)
   onSample?: (renderMs: number, computeMs: number) => void; // each raw timestamp sample (src/profile.ts)
   trials?: string[]; // its tier changes and the resolution steps tried, what they saved (src/auto-quality.ts; the report; the harness's autoTest)
-  forget?: () => void; // drops the controller's resolution trial state (the harness, between views)
+  forget?: () => void; // drops the controller's resolution trial state and holds (the harness, between views; a prepass trial's change)
 }
 
 export interface HudContext {

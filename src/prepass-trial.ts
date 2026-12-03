@@ -41,6 +41,7 @@ export function createPrepassTrial(auto: AutoQuality, prepass: LeafPrepass, zoom
         if (better && !trial.was) prepass.onAt = Math.min(prepass.onAt, d * (2 / 3));
         if (better && trial.was) prepass.onAt = Math.max(prepass.onAt, d * 1.5); // (off pays here: up to the next trial's density)
         prepass.offAt = prepass.onAt * 0.89;
+        if (better) auto.forget?.(); // (the cost changed: what the resolution's trials learned before doesn't hold)
         prepass.mode = 'auto';
         log(`leaf prepass ${trial.was ? 'off' : 'on'} at density ${d.toFixed(2)}: ${trial.before.toFixed(1)} -> ${after.toFixed(1)} ms, ${better ? 'kept' : 'back'} (switches at ${prepass.onAt.toFixed(2)})`);
         trial = null;

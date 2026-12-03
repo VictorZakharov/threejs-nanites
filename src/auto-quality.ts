@@ -122,6 +122,10 @@ export function createAutoQuality(
   auto.forget = (): void => {
     trial = futile = null;
     recent.length = 0;
+    // (and the holds a step down left: the AMD PC's spawn stepped 69 -> 50% with the leaf prepass off, the prepass trial found it
+    // paid 1 ms a few seconds later, and the resolution was still held at 50% for a minute)
+    scaleHold = ceilingUntil = 0;
+    ceiling = Infinity;
   };
 
   const step = (over: number, timed: boolean): void => {
