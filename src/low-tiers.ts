@@ -37,7 +37,7 @@ export function createTierSwitches({ params, forest, grass, res, lighting, rays,
   // (the plain ground ~1.7, grass and god rays ~1.2, impostors from 4x the size ~0-4 over the canopy, no finer mips ~1)
   const IMP_LITE = Number(params.get('implite') ?? 4), impPxBase = forest.u.impostorPx.value;
   const liteOff = { grass: false, rays: false };
-  const TAPS = params.get('taataps'); // (5: the cross always, 9: never)
+  const TAPS = params.get('taataps'); // (5: the cross)
   // (?liteground=plain: the plain ground near the camera too at tier 4; else the detailed floor without its relief, and the plain
   // ground from tier 5: the last 0.6-0.8 ms at the AMD PC's spawn, 57.6 -> 60 fps)
   const LITE_PLAIN = params.get('liteground') === 'plain';
@@ -56,8 +56,10 @@ export function createTierSwitches({ params, forest, grass, res, lighting, rays,
     const r = rays();
     if (tier >= 4 && r.enabled) (r.enabled = false), (liteOff.rays = true);
     else if (tier < 4 && liteOff.rays) (r.enabled = true), (liteOff.rays = false);
-    // (the TAA's neighbourhood over the cross: ~0.4-0.5 ms at a FullHD output on the AMD PC)
-    taa().u.taps5.value = TAPS === '5' || (tier >= 4 && TAPS !== '9') ? 1 : 0;
+    // (the TAA's neighbourhood over the cross only with ?taataps=5: it saved ~0.2-0.5 ms at a FullHD output on the AMD PC, and the far
+    // trees flickered twice as much turning, `--dolly --step=0 --turn=0.02` at tier 5: 4688 / 6193 events vs 2344 / 3707, the
+    // user's "flickers in the back")
+    taa().u.taps5.value = TAPS === '5' ? 1 : 0;
     lighting.forceFarShadow(tier >= FAR_SHADOW_TIER);
     lighting.scaleShadowMap(tier >= 3 ? 0.25 : tier >= 2 ? 0.5 : 1);
     forest.shadowTauScale = tier >= 3 ? 4 : tier >= 2 ? 2 : 1; // (casters as coarse as the map: src/nanite-lib/gpu/renderer.ts)
