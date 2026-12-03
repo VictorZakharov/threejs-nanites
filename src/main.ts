@@ -43,6 +43,17 @@ const scene: Promise<SceneName> = (choice?.scene ?? Promise.resolve<SceneName>('
   if (choice) ui.note(`Scene: ${SCENE_TITLES[s]} (${choice.how()})`);
   return s;
 });
+// (the forest while the choice is open: most take it, and its planting and everything after it waited out the countdown,
+// 12.4 s to the first frame where the harness, which skips it, read 7.5 (dev GPU, --cpu=2). The Lucy forest chosen
+// meanwhile reloads the page with ?scene=lucy: its downloads cached, the forest's work dropped)
+const loadScene: Promise<SceneName> = choice?.open ? Promise.resolve('forest') : scene;
+if (choice?.open)
+  void scene.then((s) => {
+    if (s !== 'lucy') return;
+    const url = new URL(location.href);
+    url.searchParams.set('scene', 'lucy');
+    location.replace(url);
+  });
 
 // ---------------------------------------------------------------- setup
 // Everything that needs no GPU starts in workers at once, before the GPU is even ready: the bark and leaf texture
@@ -69,7 +80,7 @@ function beginLoading(scene: Promise<SceneName>) {
 type Loading = ReturnType<typeof beginLoading>;
 
 async function start(adapterReady: Promise<GPUAdapter | null>) {
-  const loading = beginLoading(scene);
+  const loading = beginLoading(loadScene);
   await ui.update(0.02, 'Waking the GPU');
   const adapter = await adapterReady;
   if (!adapter) {
@@ -79,7 +90,7 @@ async function start(adapterReady: Promise<GPUAdapter | null>) {
     const forest = (await scene) === 'forest' ? loading : beginLoading(Promise.resolve('forest'));
     return webgl('This browser has WebGPU, but no GPU it can use (blocklisted or turned off).', forest);
   }
-  await startWebGPU({ adapter, ui, demo, params, harness: HARNESS, trees: TREE_COUNT, terrainSize, barkTypes, leafTypes, t0, plantedMs: () => plantedMs, scene, ...loading });
+  await startWebGPU({ adapter, ui, demo, params, harness: HARNESS, trees: TREE_COUNT, terrainSize, barkTypes, leafTypes, t0, plantedMs: () => plantedMs, scene: loadScene, chosen: scene, ...loading });
 }
 
 /** No WebGPU: the warning, then (on Continue) the reduced WebGL mode, with the loading already started if it was. */

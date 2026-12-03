@@ -10,9 +10,12 @@ import { launchBrowser, openPage } from './browser.ts';
 import { boot } from './session.ts';
 import { at } from './status.ts';
 import type { Options } from './options.ts';
+import { printFreezes, readFreezes, recordFreezes, type Freezes } from './load-freezes.ts';
+import { printStalls } from './load-stalls.ts';
+import { startTrace, stopTrace } from './load-trace.ts';
 
 interface Resource { name: string; transfer: number; body: number; start: number; end: number }
-interface LoadRun { log: { t: number; msg: string }[]; res: Resource[]; html: number; failed: boolean; error?: string }
+interface LoadRun { log: { t: number; msg: string }[]; res: Resource[]; html: number; failed: boolean; error?: string; freezes?: Freezes }
 
 /** Applies --cpu (slowdown, Chrome DevTools' emulation) to the page. */
 async function throttle(page: Page, opts: Options): Promise<void> {
@@ -61,14 +64,17 @@ function printProfile(p: Profile, outDir: string): void {
   for (const [k, v] of top(byFile, 8)) console.log(`  ${String(Math.round(v)).padStart(6)}  ${k}`);
   console.log('main thread, top functions (ms self time)');
   for (const [k, v] of top(byFn, 25)) console.log(`  ${String(Math.round(v)).padStart(6)}  ${k.slice(0, 110)}`);
+  printStalls(p);
 }
 
 /** One cold boot: its loading log and resource timings (and with `profile`, the main thread's CPU profile). */
-async function oneBoot(url: string, query: string, opts: Options, outDir: string, profile: boolean): Promise<LoadRun> {
+async function oneBoot(url: string, query: string, opts: Options, outDir: string, profile: boolean, trace = false): Promise<LoadRun> {
   const browser: Browser = await launchBrowser();
   try {
     const { page, failed } = await openPage(browser, opts);
     await throttle(page, opts);
+    await recordFreezes(page);
+    if (trace) await startTrace(browser, page);
     const cdp = profile ? await page.context().newCDPSession(page) : null;
     if (cdp) {
       await page.goto(new URL('favicon.ico', url).href).catch(() => null);
@@ -85,6 +91,8 @@ async function oneBoot(url: string, query: string, opts: Options, outDir: string
     // (a page that stops with an error, e.g. ?nogpu=1, still gets its timeline, downloads and a screenshot)
     const error = await boot(page, url, query, opts, outDir).then(() => undefined, (e: unknown) => (e instanceof Error ? e.message : String(e)));
     if (error) await page.screenshot({ path: join(outDir, 'load-error.png') });
+    const freezes = error ? undefined : await readFreezes(page);
+    if (trace) await stopTrace(browser, outDir);
     if (cdp) printProfile((await cdp.send('Profiler.stop')).profile as unknown as Profile, outDir);
     const r = await page.evaluate(() => {
       const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
@@ -97,7 +105,7 @@ async function oneBoot(url: string, query: string, opts: Options, outDir: string
     const res = (await Promise.all(done))
       .filter((e) => e.endEpoch >= r.origin && !e.name.startsWith('data:') && !seen.has(e.name) && seen.add(e.name))
       .map((e) => ({ name: e.name, transfer: 0, body: e.body, start: 0, end: e.endEpoch - r.origin }));
-    return { ...r, res, failed: failed(), error };
+    return { ...r, res, failed: failed(), error, freezes };
   } finally {
     // (closing can hang, as at the harness's end: 5 s, then on regardless)
     await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 5000))]);
@@ -118,7 +126,7 @@ export async function measureLoads(url: string, query: string, opts: Options, ou
   const runs: LoadRun[] = [];
   for (let i = 0; i < opts.load; i++) {
     at(`load ${i + 1}/${opts.load}`);
-    runs.push(await oneBoot(url, query, opts, outDir, opts.profile && i === 0));
+    runs.push(await oneBoot(url, query, opts, outDir, opts.profile && i === 0, opts.trace && i === 0));
   }
   // timeline: each step of the first boot, with the median over the boots of its time and of its gap to the last step
   const first = runs[0].log;
@@ -147,6 +155,7 @@ export async function measureLoads(url: string, query: string, opts: Options, ou
   for (const r of res) console.log(`  ${r.file.slice(0, 40).padEnd(40)} ${String(r.kB).padStart(7)} ${String(r.bodykB).padStart(7)} ${r.endS.toFixed(2).padStart(7)}s`);
   const total = res.reduce((s, r) => s + r.kB, 0);
   console.log(`  ${'total'.padEnd(40)} ${String(total).padStart(7)} kB`);
+  printFreezes(runs.flatMap((r) => (r.freezes ? [r.freezes] : [])));
   if (runs.some((r) => r.failed)) console.log('  (a page error during a boot: see above)');
   const stopped = runs.find((r) => r.error);
   if (stopped) console.log(`

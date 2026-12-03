@@ -70,6 +70,8 @@ loading
   --load=N           N cold boots (a fresh browser each) instead of the views: the loading log's timeline (median)
                      and the downloads (gzipped sizes);  --cpu=N  slow the page's CPU N x;  --profile  the main
                      thread's CPU profile of the first boot (top functions; tools/out/load.cpuprofile)
+                     --trace  Chrome's trace of the first boot: main-thread tasks over 50 ms by what they did
+                     (tools/out/load-trace.json); the frame gaps over 50 ms are printed with every --load
                      (a phone: --size=384x832 --dpr=3 --query=touch=1 --cpu=4)
   --loading-shots    screenshots of the loading screen;  --resize-during-load=1280x1000  resize while loading
   --verbose          echo the whole page console
@@ -136,6 +138,7 @@ export function parseOptions(argv: string[]) {
     load: args.load === undefined ? 0 : args.load === true ? 1 : Number(args.load),
     cpu: args.cpu ? Number(args.cpu) : 0,
     profile: Boolean(args.profile),
+    trace: Boolean(args.trace),
     resizeDuringLoad: args['resize-during-load'] ? String(args['resize-during-load']).split('x').map(Number) : null,
     verbose: Boolean(args.verbose),
     example: args.example === undefined ? null : args.example === true ? 'gltf' : String(args.example),
