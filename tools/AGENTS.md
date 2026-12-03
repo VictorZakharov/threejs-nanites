@@ -135,6 +135,11 @@ run harness -- --device=amd --timeout=700 --views=amdground,amdhover --probe=gpu
 (headless, no push needed; `npm ci` there first when the lockfile changed; `loaner get --host <it> tools/out <dir>` for
 the pictures). Without `HARNESS_CHANNEL` it takes Edge. The queue trace's `pre ... d ... at ... wait ...` is the leaf
 prepass: on, the density, its switch, why its trial waits.
+Loaner jobs are headless, and on that PC headless reads ~3 ms of room that isn't there: presenting its 4K window takes the
+iGPU's time too. Headed (`npm run remote -- --headed`), tier 5, tau 16, the prepass on: 960x439 60 fps (9.2-9.9 ms of GPU
+timers), 1133x517 56-57 (10.6-11.4), 1325x605 50 (12.9-13.2), where headless held 60 at 1325x605 with 12.5 ms. Auto quality
+stays at 960x439 headed (frames wait 14-18 ms from submit to done: nothing climbs over 0.9 of the display's frame) and climbs to
+1325x605 headless. Judge fps and the resolution it settles at headed; use Loaner for GPU costs and A/Bs.
 Headless Chrome doesn't present its frames: the page's own loop runs at a flat 60 fps whatever the GPU takes, and
 nothing queues behind the desktop's compositor. Frame pacing, queued frames and input lag (`?gpuqueue=`) need
 `npm run remote -- --headed` (or a person at the screen).

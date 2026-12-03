@@ -23,6 +23,7 @@ export interface AutoQuality {
   gpuMs: number;
   queueMs?: number; // eased: from a frame's submit to its GPU work done (src/webgpu-start.ts's loop)
   queueLog?: number[]; // the last 3000 of them (--probe=gpuqueue)
+  queueCount?: number; // how many frames have been done (the log keeps only 3000: --probe=gpuqueue's fps, which read 50 over 60 s)
   renderMs?: number;
   computeMs?: number;
   frameMs?: number; // eased frame time
@@ -34,7 +35,7 @@ export interface AutoQuality {
   busySince?: number; // (when the pending timestamp readback started)
   onSample?: (renderMs: number, computeMs: number) => void; // each raw timestamp sample (src/profile.ts)
   trials?: string[]; // its tier changes and the resolution steps tried, what they saved (src/auto-quality.ts; the report; the harness's autoTest)
-  forget?: () => void; // drops the controller's resolution trial state (the harness, between views)
+  forget?: () => void; // drops the controller's resolution trial state and holds (the harness, between views; a prepass trial's change)
 }
 
 export interface HudContext {

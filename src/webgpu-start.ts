@@ -293,6 +293,7 @@ export async function startWebGPU(o: WebGPUStart): Promise<void> {
       const ms = performance.now() - submitted;
       auto.queueMs = auto.queueMs ? auto.queueMs * 0.9 + ms * 0.1 : ms;
       (auto.queueLog ??= []).push(ms);
+      auto.queueCount = (auto.queueCount ?? 0) + 1;
       if (auto.queueLog.length > 3000) auto.queueLog.shift();
     }).finally(() => {
       if (bound) inFlight--;
