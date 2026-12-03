@@ -65,6 +65,11 @@ npm run harness -- --dist=tools/tmp/dist-prof --load=1 --profile        # where 
 npx vite build && npm run harness -- --dist --example           # the library alone (examples/gltf.html): a screenshot + its counters
 ```
 
+- Freezes while loading: every `--load` prints the frame gaps over 50 ms until 5 s after ready (`load-freezes.ts`).
+  `--trace` saves Chrome's trace of the first boot (`tools/out/load-trace.json`) and lists the main thread's tasks over
+  50 ms by what they did. Native work the CPU profile calls "(program)" is named there; "RunMicrotasks" is JS, so
+  `--profile` names that, stall by stall (`load-stalls.ts`). A fresh browser starts its GPU process cold. The scene
+  choice is skipped under the harness: `--query=choose=1` shows it, and that's what a person waits through.
 - Loading (`--load=N`, `harness/load.ts`): N cold boots, each in a fresh browser (no HTTP or shader cache), print
   the loading log (`[loading]` lines: `LoadingScreen.entries`, ms since the navigation started) as a timeline, the
   median per step, and every download with its gzipped size and when it was done (the workers' fetches included).

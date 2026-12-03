@@ -78,6 +78,9 @@ export function chooseScene(params: URLSearchParams, harness: boolean): SceneCho
   }
   for (const b of buttons) b.addEventListener('pointermove', onMove);
   for (const b of buttons) b.addEventListener('click', () => ((how = 'clicked'), finish(b.dataset.scene === 'lucy' ? 'lucy' : 'forest')), { once: true });
+  // (the harness: ?choose=1&pick=lucy,ms clicks that button after ms, as a person picking it while the forest loads)
+  const pick = harness ? params.get('pick')?.split(',') : undefined;
+  if (pick) setTimeout(() => buttons.find((b) => b.dataset.scene === pick[0])?.click(), Number(pick[1] ?? 1500));
   window.addEventListener('keydown', onKey);
   root.hidden = false;
   root.style.setProperty('--countdown', `${COUNTDOWN}ms`);
