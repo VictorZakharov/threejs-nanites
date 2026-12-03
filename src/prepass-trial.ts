@@ -7,12 +7,16 @@ import type { LeafPrepass } from './nanite-lib/gpu/prepass.ts';
 import type { AutoQuality } from './hud.ts';
 
 const ENABLED = new URLSearchParams(location.search).get('prepasstrial') !== '0';
-const BEFORE_MS = 1500, SETTLE_MS = 1000, AFTER_MS = 1500, EVERY_MS = 20000, KEEP = 0.93;
+const BEFORE_MS = 1500, STEADY_MS = 1000, SETTLE_MS = 1000, AFTER_MS = 1500, EVERY_MS = 20000, KEEP = 0.93;
 
 export function createPrepassTrial(auto: AutoQuality, prepass: LeafPrepass, zoomed: () => boolean, log: (text: string) => void, quality: () => string = () => '') {
   const samples: [number, number][] = []; // (time, eased GPU ms)
   let trial: { at: number; before: number; was: boolean; density: number; quality: string } | null = null;
   let next = performance.now() + 6000, lastDensity = 0;
+  // (the quality and since when: a trial's "before" and density need it unchanged over BEFORE_MS + STEADY_MS. The AMD PC's lite
+  // start began one 1-3 s after the step: "64.1 -> 9.2 ms" from full-detail frames, density 1.04 from a read-back of before it
+  // (0.07 at the lite tier), switch at 0.93: the prepass off at the lite tiers for good, +1.2..2 ms)
+  let seen = '', seenAt = 0;
   const mean = (from: number, to: number): number => {
     const v = samples.filter(([t]) => t >= from && t <= to).map(([, m]) => m);
     return v.length >= 5 ? v.reduce((a, b) => a + b, 0) / v.length : NaN;
@@ -41,8 +45,10 @@ export function createPrepassTrial(auto: AutoQuality, prepass: LeafPrepass, zoom
         next = now + EVERY_MS;
         return;
       }
+      const q = quality();
+      if (q !== seen) (seen = q), (seenAt = now);
       const d = prepass.density;
-      if (prepass.mode !== 'auto' || zoomed() || now < next || !(d > 0) || (lastDensity && Math.abs(d / lastDensity - 1) < 1 / 3)) return;
+      if (prepass.mode !== 'auto' || zoomed() || now < next || now - seenAt < BEFORE_MS + STEADY_MS || !(d > 0) || (lastDensity && Math.abs(d / lastDensity - 1) < 1 / 3)) return;
       const before = mean(now - BEFORE_MS, now);
       if (!(before > 0)) return;
       lastDensity = d;
