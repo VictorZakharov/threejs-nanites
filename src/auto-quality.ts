@@ -184,7 +184,9 @@ export function createAutoQuality(
     // and back down from there first, before anything else comes back: slowly (the route between the statues and above them
     // swung the cost every few seconds, and a quick way back undid each climb before it reached them)
     else if (!zoomState && tau.value > auto.maxTau && over < 0.6 && now - lowTauAt > 10000) tau.value = Math.max(auto.maxTau, tau.value / 1.15);
-    else if (!zoomState && tau.value > auto.maxTau) return; // (nothing else comes back meanwhile)
+    // (nothing else comes back meanwhile, but the resolution at the lite tiers: the lite start's tau 16 held it at half on the AMD
+    // PC at 68% of the budget, 9.1 of 13.3 ms, under 60 for good, the image "blurry" with ~40% of the frame to spare)
+    else if (!zoomState && tau.value > auto.maxTau && !(tier >= LITE_TIER && auto.scale < 1)) return;
     // back up: the resolution first (it's what reads as sharp), under 85% of the budget (a step adds less than its
     // x1.38 pixels: the culling and the shadow map don't grow), then the detail, once the resolution is back.
     // "Under 60%" left it stuck blurry at ground level after the orbit (the user): 60-110% at half resolution.
