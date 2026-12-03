@@ -36,8 +36,10 @@ export function createPrepassTrial(auto: AutoQuality, prepass: LeafPrepass, zoom
         if (now - trial.at < SETTLE_MS + AFTER_MS) return;
         const after = mean(trial.at + SETTLE_MS, now), d = trial.density;
         const better = after < trial.before * KEEP;
-        if (better && !trial.was) prepass.onAt = Math.min(prepass.onAt, d * 0.9); // (on pays here: on from below this density)
-        if (better && trial.was) prepass.onAt = Math.max(prepass.onAt, d * 1.15); // (off pays here)
+        // (on pays here: on down to the density the next trial is due at, a third lower. At d x 0.9 one resolution step on the AMD PC's
+        // lite start, 0.07 -> 0.05, turned it off again, +2 ms at 59%, and the density hadn't moved enough to try again)
+        if (better && !trial.was) prepass.onAt = Math.min(prepass.onAt, d * (2 / 3));
+        if (better && trial.was) prepass.onAt = Math.max(prepass.onAt, d * 1.5); // (off pays here: up to the next trial's density)
         prepass.offAt = prepass.onAt * 0.89;
         prepass.mode = 'auto';
         log(`leaf prepass ${trial.was ? 'off' : 'on'} at density ${d.toFixed(2)}: ${trial.before.toFixed(1)} -> ${after.toFixed(1)} ms, ${better ? 'kept' : 'back'} (switches at ${prepass.onAt.toFixed(2)})`);
