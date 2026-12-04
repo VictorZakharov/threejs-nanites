@@ -59,7 +59,8 @@ export interface WebGPUStart {
   planting: Promise<TreeInstances>;
   growing: Promise<BuiltTree[]>;
   terrainReady: ReturnType<typeof createTerrain>;
-  scene: Promise<SceneName>; // (src/scene.ts: the planting waits for it)
+  scene: Promise<SceneName>; // (the scene loaded: src/main.ts)
+  chosen?: Promise<SceneName>; // (the person's choice, src/scene.ts: the reveal waits for it; the Lucy forest reloads the page)
 }
 
 export async function startWebGPU(o: WebGPUStart): Promise<void> {
@@ -351,6 +352,7 @@ export async function startWebGPU(o: WebGPUStart): Promise<void> {
     ],
   });
   ui.note(`First frame ready (${Math.round(performance.now() - tc)} ms)`);
+  await o.chosen;
   await ui.reveal();
   if (!HARNESS) renderer.setAnimationLoop(loop);
   // the forest floor's shader, the slowest to compile, after the first frame (src/ground/setup.ts): till then the near

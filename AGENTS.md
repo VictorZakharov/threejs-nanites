@@ -296,6 +296,15 @@ only erasable syntax, `.ts` in imports). A probe is one expression typed against
   interpolated, 3 arrived as 2.9999 and speckled the trunks). `?webgl=1` runs it on a WebGPU browser (the harness
   presses Continue itself; `?gate=1` stops at the warning: `--load=1 --query="nogpu=1&gate=1"` shows its time, the
   downloads before it and `tools/out/load-error.png`); `?nogpu=1` as if there were no WebGPU.
+- Cold load on the AMD PC (Chrome, a visible window, the scene choice shown: `npm run remote -- --headed --load=3
+  --query=choose=1`): 8.9 -> 5.7 s to the first frame, the floor 9.9 -> 6.7. The planting waited for the choice, so
+  everything after it waited out the 5 s countdown (the harness skips the choice, so `--load` never saw it). Now the
+  forest loads while the choice is open, and the Lucy forest picked meanwhile reloads the page with `?scene=lucy`
+  (its downloads cached; `?choose=1&pick=lucy,1500` tests it). The reveal waits for the choice. The bar scales on the
+  compositor with a sweep along the track (a `width` transition froze with the main thread). The first ~1.1-1.5 s
+  freeze at ~0.3 s is Chrome setting up WebGPU (the main thread waits on the GPU process: `--trace` shows it as a bare
+  task, or `GpuChannel::Wait...` in WebGL mode); page code can't avoid it. The rest are 100-320 ms: shader node builds
+  (three yields per stage), buffer uploads. `--load` prints the frame gaps; `--trace` and `--profile` name them.
 - Loading (issue #6; measure with `--load`, `tools/AGENTS.md`): 17.4 -> 6.4 s to the first frame on the dev machine
   (production build, medians of 3 cold boots), 43 -> 20 s at a phone's size and pace (`--cpu=4`); the script 3.3 ->
   0.34 MB gzipped. Everything that needs no GPU starts in workers at the top of `main.ts`, before the GPU is asked

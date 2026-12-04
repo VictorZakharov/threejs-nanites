@@ -57,7 +57,7 @@ export class LoadingScreen {
     const pct = Math.round(this.value * 100);
     this.bar.style.transitionDuration = '450ms';
     this.bar.style.transitionTimingFunction = 'ease';
-    this.bar.style.width = `${pct}%`;
+    this.bar.style.transform = `scaleX(${this.value.toFixed(3)})`;
     this.status.textContent = message;
     this.progress.textContent = `${pct}%`;
     if (log) this.note(message);
@@ -73,7 +73,7 @@ export class LoadingScreen {
     const start = this.value, end = Math.max(start, anticipated), began = performance.now();
     this.bar.style.transitionDuration = `${ms}ms`;
     this.bar.style.transitionTimingFunction = 'cubic-bezier(0.16, 0.72, 0.25, 1)';
-    this.bar.style.width = `${(end * 100).toFixed(1)}%`;
+    this.bar.style.transform = `scaleX(${end.toFixed(3)})`; // (on the compositor: it eases on through main-thread stalls)
     const tick = (now: number): void => {
       const k = Math.min(1, (now - began) / ms);
       this.progress.textContent = `${((start + (end - start) * (1 - (1 - k) ** 3)) * 100).toFixed(1)}%`;

@@ -6,7 +6,7 @@ import { VARIANTS, isBush, isModel } from './trees.ts';
 import { roadDistance, PLAZA } from './road.ts';
 import { AUTUMN } from './autumn.ts';
 import type { CoverJob } from './cover.ts';
-import { clearingAt, densityFor, forestTiles, plinthY, tryBush, tryStatue, tryTree, PLINTH, type PlantConfig, type TilePlants } from './planting.ts';
+import { clearingAt, forestTiles, plinthY, PLINTH, type PlantConfig, type TilePlants } from './planting.ts';
 import type { SceneName } from './scene.ts';
 import type { PlantReply, PlantRequest } from './plant-worker.ts';
 import { workerError } from './worker-error.ts';
@@ -103,11 +103,8 @@ export async function plantForest(count: number, scene: SceneName = 'forest'): P
     treeDensity: 0, bushDensity: 0,
     statue: of((i) => isModel(VARIANTS[i])), statueStep: 0,
   };
-  if (lucy) cfg.statueStep = 1 / Math.sqrt(densityFor(cfg, LUCYS, tryStatue, 5)); // (a grid: one candidate per cell)
-  else {
-    cfg.treeDensity = densityFor(cfg, count, tryTree, 42);
-    cfg.bushDensity = cfg.bushEvergreen.length + cfg.bushLeafy.length ? densityFor(cfg, Math.round(count * BUSHES_PER_TREE), tryBush, 7) : 0;
-  }
+  // (the densities for these are worked out in the workers: src/plant-worker.ts)
+  const want = lucy ? { trees: 0, bushes: 0, statues: LUCYS } : { trees: count, bushes: Math.round(count * BUSHES_PER_TREE), statues: 0 };
 
   // the tiles dealt out in turn (the middle first), so each worker gets a share of the dense ones
   const tiles = forestTiles(radius);
@@ -124,7 +121,7 @@ export async function plantForest(count: number, scene: SceneName = 'forest'): P
       }
     };
     worker.onerror = (e) => reject(workerError(`plant-worker ${w + 1}/${nWorkers}`, e));
-    worker.postMessage({ cfg, tiles: tiles.filter((_, k) => k % nWorkers === w) } satisfies PlantRequest);
+    worker.postMessage({ cfg, want, tiles: tiles.filter((_, k) => k % nWorkers === w) } satisfies PlantRequest);
   })));
 
   // in tile order, whichever worker finished first: the same forest every time
