@@ -301,6 +301,11 @@ npm run harness -- --views=ground,plazane,canopy,overview,orbit --size=1920x1080
 npm run harness -- --views=ground,plazane,canopy,overview,orbit --size=1920x1080 --ab="occ=1|imppx=0|occ=0|sw=0"
 ```
 
+## Built with it
+
+- [Shihans in 3D](https://shihans3d.com/en/) ([code](https://github.com/fortunto2/shikhans-3d)): four real hills of
+  Bashkortostan and 21 km of valley between them, on this renderer.
+
 ## License and credits
 
 The code is [MIT](LICENSE).
